@@ -1,594 +1,902 @@
-
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebForge — Pipeline Mistral + Qwen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  .app {
-    min-height: 600px;
-    font-family: 'DM Mono', monospace;
-    background: var(--color-background-tertiary);
-    padding: 0;
+  :root {
+    --bg: #0f0f11;
+    --bg2: #16161a;
+    --bg3: #1c1c22;
+    --border: #2a2a35;
+    --border2: #333340;
+    --text: #e8e8f0;
+    --text2: #9898b0;
+    --text3: #55556a;
+    --orange: #E35B2F;
+    --orange2: #c44d25;
+    --purple: #7C5CBF;
+    --purple2: #9b7de0;
+    --green: #3ecf8e;
+    --red: #e24b4a;
+    --radius: 8px;
   }
 
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
   .header {
-    padding: 1.5rem 1.5rem 1rem;
-    border-bottom: 0.5px solid var(--color-border-tertiary);
-    background: var(--color-background-primary);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
 
   .logo {
     font-family: 'Fraunces', serif;
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 600;
-    color: var(--color-text-primary);
+    color: var(--text);
     letter-spacing: -0.5px;
   }
+  .logo .m { color: var(--orange); }
+  .logo .by { font-style: italic; font-weight: 300; font-size: 14px; color: var(--text3); }
 
-  .logo span {
-    color: #E35B2F;
-  }
-
-  .tagline {
-    font-size: 11px;
-    color: var(--color-text-tertiary);
-    margin-top: 2px;
+  .pipeline-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
     letter-spacing: 0.05em;
+  }
+  .pd { width: 6px; height: 6px; border-radius: 50%; }
+
+  .header-right {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
+  /* LAYOUT */
   .main {
     display: grid;
-    grid-template-columns: 340px 1fr;
-    gap: 0;
-    min-height: 540px;
+    grid-template-columns: 300px 1fr;
+    min-height: calc(100vh - 57px);
   }
 
+  /* SIDEBAR */
   .sidebar {
-    background: var(--color-background-primary);
-    border-right: 0.5px solid var(--color-border-tertiary);
-    padding: 1.25rem;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 1.25rem 1rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    overflow-y: auto;
   }
 
-  .section-label {
-    font-size: 10px;
+  .lbl {
+    font-size: 9px;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--color-text-tertiary);
-    margin-bottom: 6px;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    margin-bottom: 5px;
   }
 
-  .api-row {
+  .lbl-orange { color: var(--orange); }
+  .lbl-purple { color: var(--purple2); }
+
+  .key-wrap {
     display: flex;
-    gap: 6px;
     align-items: center;
+    gap: 6px;
   }
 
-  .api-row input {
-    flex: 1;
+  input[type="password"], input[type="text"], textarea, select {
     font-family: 'DM Mono', monospace;
     font-size: 11px;
-    padding: 6px 10px;
-    background: var(--color-background-secondary);
-    border: 0.5px solid var(--color-border-secondary);
-    border-radius: var(--border-radius-md);
-    color: var(--color-text-primary);
-    letter-spacing: 0.05em;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 7px 10px;
+    width: 100%;
+    transition: border-color 0.2s;
   }
-
-  .api-row input:focus {
+  input[type="password"]:focus, input[type="text"]:focus, textarea:focus, select:focus {
     outline: none;
-    border-color: #E35B2F;
+    border-color: var(--orange);
   }
+  input.qwen-input:focus { border-color: var(--purple2); }
 
-  .status-dot {
-    width: 8px;
-    height: 8px;
+  .dot {
+    width: 8px; height: 8px;
     border-radius: 50%;
-    background: #888;
+    background: var(--border2);
     flex-shrink: 0;
     transition: background 0.3s;
   }
-  .status-dot.ok { background: #63c922; }
-  .status-dot.err { background: #E24B4A; }
+  .dot.ok { background: var(--green); }
+  .dot.err { background: var(--red); }
+
+  .sub-note {
+    font-size: 9px;
+    color: var(--text3);
+    margin-top: 3px;
+    line-height: 1.5;
+  }
 
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 4px;
   }
 
   .chip {
     font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    padding: 4px 9px;
+    font-size: 9px;
+    padding: 3px 9px;
     border-radius: 20px;
-    border: 0.5px solid var(--color-border-secondary);
-    background: var(--color-background-secondary);
-    color: var(--color-text-secondary);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
     cursor: pointer;
     transition: all 0.15s;
+    letter-spacing: 0.03em;
   }
+  .chip:hover { border-color: var(--orange); color: var(--orange); }
+  .chip.active { background: var(--orange); border-color: var(--orange); color: #fff; }
 
-  .chip:hover, .chip.active {
-    background: #E35B2F;
-    border-color: #E35B2F;
-    color: #fff;
-  }
+  .chip.qp { }
+  .chip.qp:hover { border-color: var(--purple2); color: var(--purple2); }
+  .chip.qp.active { background: var(--purple); border-color: var(--purple); color: #fff; }
 
-  .prompt-area {
-    width: 100%;
-    font-family: 'DM Mono', monospace;
-    font-size: 12px;
-    line-height: 1.6;
-    padding: 10px;
-    background: var(--color-background-secondary);
-    border: 0.5px solid var(--color-border-secondary);
-    border-radius: var(--border-radius-md);
-    color: var(--color-text-primary);
+  textarea.prompt {
+    min-height: 90px;
     resize: vertical;
-    min-height: 110px;
+    line-height: 1.6;
+    font-size: 11px;
   }
 
-  .prompt-area:focus {
-    outline: none;
-    border-color: #E35B2F;
-  }
-
-  .options-grid {
+  .opts-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
 
-  .opt-item { display: flex; flex-direction: column; gap: 4px; }
+  select option { background: var(--bg3); }
 
-  .opt-item select {
-    font-family: 'DM Mono', monospace;
+  .err-box {
+    background: rgba(226,75,74,0.1);
+    border: 1px solid rgba(226,75,74,0.3);
+    border-radius: var(--radius);
+    padding: 7px 10px;
     font-size: 11px;
-    padding: 5px 8px;
-    background: var(--color-background-secondary);
-    border: 0.5px solid var(--color-border-secondary);
-    border-radius: var(--border-radius-md);
-    color: var(--color-text-primary);
+    color: #f08080;
+    display: none;
+    line-height: 1.5;
   }
 
-  .generate-btn {
+  .gen-btn {
     width: 100%;
-    padding: 10px;
+    padding: 11px;
     font-family: 'Fraunces', serif;
     font-size: 15px;
     font-weight: 600;
-    background: #E35B2F;
+    background: var(--orange);
     color: #fff;
     border: none;
-    border-radius: var(--border-radius-md);
+    border-radius: var(--radius);
     cursor: pointer;
     transition: all 0.15s;
     letter-spacing: -0.2px;
+    position: relative;
+    overflow: hidden;
   }
+  .gen-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+  }
+  .gen-btn:hover:not(:disabled) { background: var(--orange2); transform: translateY(-1px); }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-  .generate-btn:hover:not(:disabled) { background: #c44d25; }
-  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
+  /* PREVIEW PANEL */
   .preview-panel {
     display: flex;
     flex-direction: column;
-    background: var(--color-background-secondary);
+    background: var(--bg);
   }
 
-  .preview-toolbar {
-    padding: 8px 12px;
-    background: var(--color-background-primary);
-    border-bottom: 0.5px solid var(--color-border-tertiary);
+  .toolbar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
   }
 
-  .tab-btn {
+  .tab {
     font-family: 'DM Mono', monospace;
-    font-size: 11px;
+    font-size: 10px;
     padding: 4px 10px;
-    border-radius: var(--border-radius-md);
-    border: 0.5px solid transparent;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
     background: transparent;
-    color: var(--color-text-secondary);
+    color: var(--text3);
     cursor: pointer;
     transition: all 0.15s;
+    letter-spacing: 0.03em;
   }
-
-  .tab-btn.active {
-    background: var(--color-background-secondary);
-    border-color: var(--color-border-secondary);
-    color: var(--color-text-primary);
-  }
+  .tab:hover { color: var(--text2); border-color: var(--border2); }
+  .tab.active { background: var(--bg3); border-color: var(--border2); color: var(--text); }
 
   .spacer { flex: 1; }
+
+  .tok-badge {
+    font-size: 9px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 8px;
+  }
 
   .dl-btn {
     font-family: 'DM Mono', monospace;
     font-size: 10px;
     padding: 4px 10px;
-    border-radius: var(--border-radius-md);
-    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
     background: transparent;
-    color: var(--color-text-secondary);
+    color: var(--text2);
     cursor: pointer;
+    transition: all 0.15s;
     display: flex;
     align-items: center;
     gap: 4px;
-    transition: all 0.15s;
   }
-  .dl-btn:hover { border-color: #E35B2F; color: #E35B2F; }
+  .dl-btn:hover { border-color: var(--green); color: var(--green); }
 
-  .preview-content {
+  /* PREVIEW WRAP */
+  .preview-wrap {
     flex: 1;
     position: relative;
-    min-height: 460px;
+    min-height: 500px;
   }
 
-  .preview-iframe {
+  iframe {
     width: 100%;
     height: 100%;
-    min-height: 460px;
+    min-height: 500px;
     border: none;
-    display: block;
+    display: none;
+    background: #fff;
   }
 
-  .code-view {
-    height: 460px;
+  pre.code-view {
+    height: 100%;
+    min-height: 500px;
     overflow-y: auto;
-    padding: 1rem;
+    padding: 1.25rem;
     font-family: 'DM Mono', monospace;
     font-size: 11px;
     line-height: 1.7;
-    color: var(--color-text-secondary);
+    color: var(--text2);
     white-space: pre-wrap;
     word-break: break-all;
-    background: var(--color-background-secondary);
+    background: var(--bg);
     display: none;
   }
 
-  .placeholder {
-    position: absolute;
-    inset: 0;
+  /* PIPELINE VIEW */
+  .pipeline-view {
+    padding: 1.5rem;
+    display: block;
+  }
+
+  .pipeline-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 1.25rem;
+  }
+
+  .steps { display: flex; flex-direction: column; gap: 2px; }
+
+  .step {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    color: var(--color-text-tertiary);
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    transition: all 0.3s;
+  }
+  .step.active { border-color: var(--orange); background: rgba(227,91,47,0.05); }
+  .step.active.q { border-color: var(--purple2); background: rgba(124,92,191,0.05); }
+  .step.done { border-color: var(--green); background: rgba(62,207,142,0.04); }
+
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--text3);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.active .step-num { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .step.active.q .step-num { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .step.done .step-num { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .step-body { flex: 1; }
+  .step-label { font-size: 11px; color: var(--text2); margin-bottom: 5px; line-height: 1.4; }
+  .step.active .step-label { color: var(--text); }
+  .step.done .step-label { color: var(--text2); }
+
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 1px;
+    background: var(--orange);
+    transition: width 0.4s ease;
+  }
+  .progress-fill.q { background: var(--purple2); }
+
+  .step-status {
+    font-size: 10px;
+    color: var(--text3);
+    flex-shrink: 0;
+    min-width: 60px;
+    text-align: right;
+    transition: color 0.3s;
+  }
+  .step.active .step-status { color: var(--orange); }
+  .step.active.q .step-status { color: var(--purple2); }
+  .step.done .step-status { color: var(--green); }
+
+  .arrow-down {
+    text-align: center;
+    color: var(--text3);
+    font-size: 11px;
+    padding: 4px 0;
+    line-height: 1;
   }
 
-  .placeholder-icon {
-    font-size: 36px;
-  }
-
-  .placeholder p {
-    font-size: 12px;
-    font-family: 'DM Mono', monospace;
-  }
-
-  .stream-indicator {
+  /* QWEN REPORT */
+  .qwen-report {
+    margin-top: 1.5rem;
     display: none;
+  }
+  .qwen-report-title {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--purple2);
+    margin-bottom: 8px;
+    display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 10px;
-    color: #E35B2F;
-    font-family: 'DM Mono', monospace;
   }
-
-  .stream-indicator.visible { display: flex; }
-
-  .pulse {
-    width: 6px;
-    height: 6px;
+  .qwen-report-title::before {
+    content: '';
+    width: 4px; height: 4px;
     border-radius: 50%;
-    background: #E35B2F;
-    animation: pulse 0.8s infinite;
+    background: var(--purple2);
   }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.2; }
-  }
-
-  .tokens-counter {
+  .qwen-report-content {
     font-size: 10px;
-    color: var(--color-text-tertiary);
-    margin-left: auto;
-    font-family: 'DM Mono', monospace;
+    line-height: 1.8;
+    color: var(--text2);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
   }
 
-  .error-msg {
-    background: #FCEBEB;
-    border: 0.5px solid #F09595;
-    border-radius: var(--border-radius-md);
-    padding: 8px 12px;
-    font-size: 11px;
-    color: #A32D2D;
+  /* COMPARISON */
+  .compare-note {
+    margin-top: 1rem;
+    padding: 10px 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 10px;
+    color: var(--text3);
+    line-height: 1.7;
     display: none;
   }
+  .compare-note span { color: var(--green); }
+
+  /* PLACEHOLDER */
+  .placeholder {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px;
+    color: var(--text3);
+  }
+  .placeholder-icon { font-size: 40px; opacity: 0.3; }
+  .placeholder p { font-size: 12px; }
+  .placeholder small { font-size: 10px; opacity: 0.7; margin-top: -4px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .preview-panel { min-height: 400px; }
+  }
 </style>
+</head>
+<body>
 
-<div class="app">
-  <div class="header">
-    <div class="logo">Web<span>Forge</span> <span style="font-weight:300;font-style:italic;font-size:18px">by Mistral</span></div>
-    <div class="tagline">Générateur de sites web propulsé par l'IA · Mistral Large</div>
+<div class="header">
+  <div class="logo">Web<span class="m">Forge</span> <span class="by">pipeline</span></div>
+  <div class="pipeline-badge">
+    <div class="pd" style="background:var(--orange)"></div>
+    <span style="color:var(--orange)">Mistral</span>
+    <span>→ génère</span>
+    <div class="pd" style="background:var(--purple2)"></div>
+    <span style="color:var(--purple2)">Qwen</span>
+    <span>→ améliore tout</span>
   </div>
+  <div class="header-right">CSS · JS · HTML · Accessibilité</div>
+</div>
 
-  <div class="main">
-    <div class="sidebar">
+<div class="main">
 
-      <div>
-        <div class="section-label">Clé API Mistral</div>
-        <div class="api-row">
-          <input type="password" id="apiKey" placeholder="sk-..." value="" />
-          <div class="status-dot" id="dotStatus"></div>
-        </div>
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <div>
+      <div class="lbl lbl-orange">● Clé API Mistral <span style="opacity:.5">(génération)</span></div>
+      <div class="key-wrap">
+        <input type="password" id="mistralKey" placeholder="sk-..." />
+        <div class="dot" id="dotM"></div>
       </div>
-
-      <div>
-        <div class="section-label">Type de projet</div>
-        <div class="chips" id="typeChips">
-          <div class="chip active" data-val="landing page">Landing page</div>
-          <div class="chip" data-val="SaaS dashboard">SaaS Dashboard</div>
-          <div class="chip" data-val="portfolio">Portfolio</div>
-          <div class="chip" data-val="e-commerce">E-Commerce</div>
-          <div class="chip" data-val="blog">Blog</div>
-          <div class="chip" data-val="app mobile">App Mobile</div>
-          <div class="chip" data-val="outil admin">Outil Admin</div>
-          <div class="chip" data-val="formulaire">Formulaire</div>
-        </div>
-      </div>
-
-      <div>
-        <div class="section-label">Description du site</div>
-        <textarea class="prompt-area" id="prompt" placeholder="Ex: Un SaaS de gestion de chantiers BTP avec tableau de bord, liste de projets, suivi des dépenses et graphiques. Design sombre et professionnel..."></textarea>
-      </div>
-
-      <div class="options-grid">
-        <div class="opt-item">
-          <div class="section-label">Style visuel</div>
-          <select id="styleOpt">
-            <option>Moderne & Épuré</option>
-            <option>Sombre & Premium</option>
-            <option>Coloré & Dynamique</option>
-            <option>Minimaliste</option>
-            <option>Glassmorphism</option>
-            <option>Néomorphisme</option>
-          </select>
-        </div>
-        <div class="opt-item">
-          <div class="section-label">Couleur dominante</div>
-          <select id="colorOpt">
-            <option>Bleu professionnel</option>
-            <option>Orange & Énergie</option>
-            <option>Vert & Nature</option>
-            <option>Violet & Tech</option>
-            <option>Rouge & Impact</option>
-            <option>Noir & Or</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="errorMsg" class="error-msg"></div>
-
-      <button class="generate-btn" id="genBtn" onclick="generate()">
-        ✦ Générer le site
-      </button>
-
     </div>
 
-    <div class="preview-panel">
-      <div class="preview-toolbar">
-        <button class="tab-btn active" id="tabPreview" onclick="switchTab('preview')">Aperçu</button>
-        <button class="tab-btn" id="tabCode" onclick="switchTab('code')">Code HTML</button>
-        <div class="stream-indicator" id="streamInd">
-          <div class="pulse"></div>
-          <span>Génération en cours...</span>
-        </div>
-        <div class="spacer"></div>
-        <span class="tokens-counter" id="tokCount"></span>
-        <button class="dl-btn" onclick="downloadSite()">
-          <i class="ti ti-download" aria-hidden="true"></i> Télécharger
-        </button>
+    <div>
+      <div class="lbl lbl-purple">● Clé Qwen <span style="opacity:.5">(correction & amélioration)</span></div>
+      <div class="key-wrap">
+        <input type="password" id="qwenKey" class="qwen-input" placeholder="GitHub token ghp_... ou DashScope key" />
+        <div class="dot" id="dotQ"></div>
       </div>
+      <div class="sub-note">GitHub Models (gratuit) · Alibaba DashScope · Ollama local</div>
+      <div class="chips" style="margin-top:6px" id="qChips">
+        <div class="chip qp active" data-qp="github">GitHub Models</div>
+        <div class="chip qp" data-qp="alibaba">DashScope</div>
+      </div>
+    </div>
 
-      <div class="preview-content">
-        <div class="placeholder" id="placeholder">
+    <div>
+      <div class="lbl">Type de projet</div>
+      <div class="chips" id="typeChips">
+        <div class="chip active" data-val="landing page">Landing page</div>
+        <div class="chip" data-val="SaaS dashboard">SaaS Dashboard</div>
+        <div class="chip" data-val="portfolio">Portfolio</div>
+        <div class="chip" data-val="e-commerce">E-Commerce</div>
+        <div class="chip" data-val="blog">Blog</div>
+        <div class="chip" data-val="outil admin BTP">Outil BTP</div>
+        <div class="chip" data-val="application web">App Web</div>
+        <div class="chip" data-val="formulaire">Formulaire</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbl">Description du site</div>
+      <textarea class="prompt" id="prompt" placeholder="Ex: Un SaaS de gestion de chantiers BTP avec tableau de bord KPI, liste de projets, suivi des dépenses, graphiques de progression. Design sombre et professionnel..."></textarea>
+    </div>
+
+    <div class="opts-grid">
+      <div>
+        <div class="lbl">Style visuel</div>
+        <select id="styleOpt">
+          <option>Moderne & Épuré</option>
+          <option>Sombre & Premium</option>
+          <option>Coloré & Dynamique</option>
+          <option>Minimaliste</option>
+          <option>Glassmorphism</option>
+          <option>Néomorphisme</option>
+        </select>
+      </div>
+      <div>
+        <div class="lbl">Couleur dominante</div>
+        <select id="colorOpt">
+          <option>Bleu professionnel</option>
+          <option>Orange & Énergie</option>
+          <option>Vert & Nature</option>
+          <option>Violet & Tech</option>
+          <option>Rouge & Impact</option>
+          <option>Noir & Or</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="errBox" class="err-box"></div>
+
+    <button class="gen-btn" id="genBtn" onclick="runPipeline()">✦ Générer → Améliorer</button>
+
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-panel">
+    <div class="toolbar">
+      <button class="tab active" id="tabPipeline" onclick="switchTab('pipeline')">Pipeline</button>
+      <button class="tab" id="tabPreview" onclick="switchTab('preview')">Aperçu final</button>
+      <button class="tab" id="tabRaw" onclick="switchTab('raw')">HTML brut (Mistral)</button>
+      <button class="tab" id="tabFinal" onclick="switchTab('final')">HTML final ✦ (Qwen)</button>
+      <div class="spacer"></div>
+      <span class="tok-badge" id="tokBadge" style="display:none"></span>
+      <button class="dl-btn" onclick="downloadSite()">↓ Télécharger</button>
+    </div>
+
+    <div class="preview-wrap">
+
+      <!-- Pipeline steps -->
+      <div class="pipeline-view" id="pipelineView">
+        <div class="pipeline-title">Suivi du pipeline IA en temps réel</div>
+        <div class="steps">
+          <div class="step" id="s1">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-label">Mistral Large — Génération du HTML brut</div>
+              <div class="progress-bar"><div class="progress-fill" id="p1"></div></div>
+            </div>
+            <div class="step-status" id="st1">En attente</div>
+          </div>
+          <div class="arrow-down">↓</div>
+          <div class="step q" id="s2">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-label">Qwen2.5-Coder — Analyse du code (HTML, CSS, JS, accessibilité)</div>
+              <div class="progress-bar"><div class="progress-fill q" id="p2"></div></div>
+            </div>
+            <div class="step-status" id="st2">En attente</div>
+          </div>
+          <div class="arrow-down">↓</div>
+          <div class="step q" id="s3">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-label">Qwen2.5-Coder — Correction et amélioration complète</div>
+              <div class="progress-bar"><div class="progress-fill q" id="p3"></div></div>
+            </div>
+            <div class="step-status" id="st3">En attente</div>
+          </div>
+          <div class="arrow-down">↓</div>
+          <div class="step q" id="s4">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-label">Rendu final — Site propre, optimisé, production-ready</div>
+              <div class="progress-bar"><div class="progress-fill q" id="p4"></div></div>
+            </div>
+            <div class="step-status" id="st4">En attente</div>
+          </div>
+        </div>
+
+        <div class="qwen-report" id="qwenReport">
+          <div class="qwen-report-title">Rapport d'analyse Qwen — améliorations détectées</div>
+          <div class="qwen-report-content" id="qwenReportContent"></div>
+        </div>
+
+        <div class="compare-note" id="compareNote">
+          Pipeline terminé ✓ — <span>HTML final amélioré disponible</span> dans l'onglet "Aperçu final" et "HTML final ✦"
+        </div>
+
+        <div class="placeholder" id="placeholder" style="position:relative;height:200px">
           <div class="placeholder-icon">⬡</div>
-          <p>Votre site apparaîtra ici</p>
-          <p style="font-size:10px;margin-top:-4px">Entrez une description et cliquez sur Générer</p>
+          <p>En attente de génération</p>
+          <small>Remplis le formulaire et clique sur Générer</small>
         </div>
-        <iframe class="preview-iframe" id="previewFrame" style="display:none"></iframe>
-        <pre class="code-view" id="codeView"></pre>
       </div>
+
+      <!-- Preview iframe -->
+      <iframe id="previewFrame" title="Aperçu du site généré"></iframe>
+
+      <!-- Raw HTML -->
+      <pre class="code-view" id="rawView"></pre>
+
+      <!-- Final HTML -->
+      <pre class="code-view" id="finalView"></pre>
+
     </div>
   </div>
+
 </div>
 
 <script>
-let generatedCode = '';
-let activeTab = 'preview';
-let selectedType = 'landing page';
+  let rawCode = '';
+  let finalCode = '';
+  let activeTab = 'pipeline';
+  let selectedType = 'landing page';
+  let selectedQP = 'github';
+  const progressTimers = {};
 
-document.querySelectorAll('.chip').forEach(chip => {
-  chip.addEventListener('click', () => {
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-    chip.classList.add('active');
-    selectedType = chip.dataset.val;
-  });
-});
-
-function switchTab(tab) {
-  activeTab = tab;
-  document.getElementById('tabPreview').classList.toggle('active', tab === 'preview');
-  document.getElementById('tabCode').classList.toggle('active', tab === 'code');
-  const frame = document.getElementById('previewFrame');
-  const code = document.getElementById('codeView');
-  if (tab === 'preview') {
-    frame.style.display = generatedCode ? 'block' : 'none';
-    code.style.display = 'none';
-  } else {
-    frame.style.display = 'none';
-    code.style.display = generatedCode ? 'block' : 'none';
-  }
-}
-
-function showError(msg) {
-  const el = document.getElementById('errorMsg');
-  el.textContent = msg;
-  el.style.display = 'block';
-}
-
-function hideError() {
-  document.getElementById('errorMsg').style.display = 'none';
-}
-
-function downloadSite() {
-  if (!generatedCode) return;
-  const blob = new Blob([generatedCode], { type: 'text/html' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'site-webforge.html';
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-async function generate() {
-  const apiKey = document.getElementById('apiKey').value.trim();
-  const prompt = document.getElementById('prompt').value.trim();
-  const style = document.getElementById('styleOpt').value;
-  const color = document.getElementById('colorOpt').value;
-
-  hideError();
-
-  if (!apiKey) { showError('Veuillez entrer votre clé API Mistral.'); return; }
-  if (!prompt) { showError('Veuillez décrire votre site.'); return; }
-
-  const dot = document.getElementById('dotStatus');
-  dot.className = 'status-dot';
-
-  const btn = document.getElementById('genBtn');
-  btn.disabled = true;
-  btn.textContent = '⟳ Génération...';
-
-  document.getElementById('streamInd').classList.add('visible');
-  document.getElementById('placeholder').style.display = 'none';
-  document.getElementById('previewFrame').style.display = 'none';
-  document.getElementById('codeView').style.display = 'none';
-  document.getElementById('tokCount').textContent = '';
-
-  const systemPrompt = `Tu es un expert en développement web front-end. Tu génères UNIQUEMENT du code HTML complet, autonome et fonctionnel (HTML + CSS + JS intégrés dans un seul fichier). Tes sites sont visuellement exceptionnels, professionnels, responsifs et prêts à l'emploi. Réponds UNIQUEMENT avec le code HTML complet, sans explication, sans markdown, sans balises \`\`\`. Le code doit commencer par <!DOCTYPE html>.`;
-
-  const userPrompt = `Crée un(e) ${selectedType} complet(e) avec les caractéristiques suivantes :
-
-Description : ${prompt}
-Style visuel : ${style}
-Couleur dominante : ${color}
-
-Exigences techniques :
-- HTML5 + CSS3 + JavaScript vanilla dans un seul fichier
-- Design responsive (mobile, tablet, desktop)
-- Animations CSS fluides
-- Données fictives réalistes et pertinentes
-- Navigation fonctionnelle
-- Tous les boutons ont des effets hover
-- Google Fonts importées
-- Icônes SVG ou Unicode
-- Code production-ready`;
-
-  let fullCode = '';
-
-  try {
-    const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: 'mistral-large-latest',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        max_tokens: 8000,
-        stream: true,
-        temperature: 0.7
-      })
+  // Chips - type
+  document.querySelectorAll('#typeChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#typeChips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      selectedType = c.dataset.val;
     });
+  });
 
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      dot.className = 'status-dot err';
-      throw new Error(err.message || `Erreur ${response.status}`);
+  // Chips - qwen provider
+  document.querySelectorAll('#qChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#qChips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      selectedQP = c.dataset.qp;
+    });
+  });
+
+  function switchTab(tab) {
+    activeTab = tab;
+    ['Pipeline','Preview','Raw','Final'].forEach(t => {
+      const btn = document.getElementById('tab' + t);
+      if (btn) btn.classList.toggle('active', t.toLowerCase() === tab);
+    });
+    document.getElementById('pipelineView').style.display = tab === 'pipeline' ? 'block' : 'none';
+    const frame = document.getElementById('previewFrame');
+    frame.style.display = (tab === 'preview' && finalCode) ? 'block' : 'none';
+    document.getElementById('rawView').style.display = (tab === 'raw' && rawCode) ? 'block' : 'none';
+    document.getElementById('finalView').style.display = (tab === 'final' && finalCode) ? 'block' : 'none';
+  }
+
+  function showErr(msg) {
+    const e = document.getElementById('errBox');
+    e.textContent = msg;
+    e.style.display = 'block';
+  }
+  function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+  function setStep(n, state, statusText) {
+    const s = document.getElementById('s' + n);
+    const st = document.getElementById('st' + n);
+    const p = document.getElementById('p' + n);
+    if (!s) return;
+    s.className = 'step' + (n >= 2 ? ' q' : '') + (state === 'active' ? ' active' : '') + (state === 'done' ? ' done' : '');
+    st.textContent = statusText;
+    if (progressTimers[n]) clearInterval(progressTimers[n]);
+    if (state === 'done') { p.style.width = '100%'; return; }
+    if (state === 'active') {
+      let w = 0;
+      progressTimers[n] = setInterval(() => {
+        w = Math.min(w + Math.random() * 6, 88);
+        p.style.width = w + '%';
+        if (w >= 88) clearInterval(progressTimers[n]);
+      }, 300);
     }
+  }
 
-    dot.className = 'status-dot ok';
+  function resetSteps() {
+    [1,2,3,4].forEach(n => {
+      const s = document.getElementById('s' + n);
+      const st = document.getElementById('st' + n);
+      const p = document.getElementById('p' + n);
+      if (s) s.className = 'step' + (n >= 2 ? ' q' : '');
+      if (st) st.textContent = 'En attente';
+      if (p) p.style.width = '0%';
+      if (progressTimers[n]) clearInterval(progressTimers[n]);
+    });
+  }
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let tokenCount = 0;
+  function cleanHTML(raw) {
+    let c = raw.trim();
+    if (c.startsWith('```html')) c = c.slice(7);
+    else if (c.startsWith('```')) c = c.slice(3);
+    if (c.endsWith('```')) c = c.slice(0, -3);
+    return c.trim();
+  }
 
+  async function streamFetch(url, headers, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || err.error?.message || `Erreur HTTP ${res.status}`);
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let full = '';
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split('\n');
-
-      for (const line of lines) {
+      const chunk = dec.decode(value, { stream: true });
+      for (const line of chunk.split('\n')) {
         if (!line.startsWith('data: ')) continue;
-        const data = line.slice(6);
-        if (data === '[DONE]') continue;
+        const d = line.slice(6).trim();
+        if (d === '[DONE]') continue;
         try {
-          const parsed = JSON.parse(data);
-          const delta = parsed.choices?.[0]?.delta?.content || '';
-          if (delta) {
-            fullCode += delta;
-            tokenCount += delta.split(' ').length;
-            document.getElementById('tokCount').textContent = `~${tokenCount} tokens`;
-          }
+          const j = JSON.parse(d);
+          full += j.choices?.[0]?.delta?.content || '';
         } catch(e) {}
       }
     }
-
-    let cleanCode = fullCode.trim();
-    if (cleanCode.startsWith('```html')) cleanCode = cleanCode.slice(7);
-    if (cleanCode.startsWith('```')) cleanCode = cleanCode.slice(3);
-    if (cleanCode.endsWith('```')) cleanCode = cleanCode.slice(0, -3);
-    cleanCode = cleanCode.trim();
-
-    generatedCode = cleanCode;
-
-    document.getElementById('codeView').textContent = cleanCode;
-
-    if (activeTab === 'preview' || true) {
-      const frame = document.getElementById('previewFrame');
-      frame.style.display = 'block';
-      frame.srcdoc = cleanCode;
-      document.getElementById('codeView').style.display = 'none';
-    }
-
-    if (activeTab === 'code') {
-      switchTab('code');
-    }
-
-  } catch (err) {
-    showError('Erreur : ' + err.message);
-    document.getElementById('placeholder').style.display = 'flex';
-    dot.className = 'status-dot err';
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '✦ Générer le site';
-    document.getElementById('streamInd').classList.remove('visible');
+    return full;
   }
-}
+
+  function downloadSite() {
+    const code = finalCode || rawCode;
+    if (!code) return;
+    const b = new Blob([code], { type: 'text/html' });
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = finalCode ? 'webforge-final-qwen.html' : 'webforge-mistral.html';
+    a.click();
+    URL.revokeObjectURL(u);
+  }
+
+  async function runPipeline() {
+    hideErr();
+    const mKey = document.getElementById('mistralKey').value.trim();
+    const qKey = document.getElementById('qwenKey').value.trim();
+    const prompt = document.getElementById('prompt').value.trim();
+    const style = document.getElementById('styleOpt').value;
+    const color = document.getElementById('colorOpt').value;
+
+    if (!mKey) { showErr('⚠ Clé API Mistral manquante.'); return; }
+    if (!qKey) { showErr('⚠ Clé Qwen / GitHub Token manquant.'); return; }
+    if (!prompt) { showErr('⚠ Décris ton site dans le champ description.'); return; }
+
+    const btn = document.getElementById('genBtn');
+    btn.disabled = true;
+    btn.textContent = '⟳ Pipeline en cours...';
+    rawCode = ''; finalCode = '';
+    document.getElementById('dotM').className = 'dot';
+    document.getElementById('dotQ').className = 'dot';
+    document.getElementById('qwenReport').style.display = 'none';
+    document.getElementById('compareNote').style.display = 'none';
+    document.getElementById('placeholder').style.display = 'none';
+    document.getElementById('tokBadge').style.display = 'none';
+    switchTab('pipeline');
+    resetSteps();
+
+    const QWEN_URL = selectedQP === 'github'
+      ? 'https://models.inference.ai.azure.com/chat/completions'
+      : 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions';
+
+    try {
+      // ── ÉTAPE 1 : Mistral génère ──────────────────────────────
+      setStep(1, 'active', 'Génération...');
+
+      const raw = await streamFetch(
+        'https://api.mistral.ai/v1/chat/completions',
+        { 'Authorization': `Bearer ${mKey}` },
+        {
+          model: 'mistral-large-latest',
+          stream: true,
+          max_tokens: 8000,
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: 'Tu es un expert front-end. Génère UNIQUEMENT du code HTML complet autonome (HTML+CSS+JS dans un seul fichier). Réponds UNIQUEMENT avec le code HTML, sans explication ni markdown.' },
+            { role: 'user', content: `Crée un(e) ${selectedType} : ${prompt}\nStyle visuel : ${style}\nCouleur dominante : ${color}\nExigences : responsive, animations CSS, données fictives réalistes, navigation fonctionnelle, Google Fonts importées.` }
+          ]
+        }
+      );
+
+      rawCode = cleanHTML(raw);
+      document.getElementById('rawView').textContent = rawCode;
+      document.getElementById('dotM').className = 'dot ok';
+      setStep(1, 'done', '✓ Généré');
+
+      // ── ÉTAPE 2 : Qwen analyse ────────────────────────────────
+      setStep(2, 'active', 'Analyse...');
+
+      const analyse = await streamFetch(
+        QWEN_URL,
+        { 'Authorization': `Bearer ${qKey}` },
+        {
+          model: 'Qwen2.5-Coder-32B-Instruct',
+          stream: true,
+          max_tokens: 2000,
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: 'Tu es un expert en audit de code HTML/CSS/JS. Analyse le code fourni et liste TOUTES les améliorations nécessaires : erreurs HTML sémantique, CSS non-responsive, JS manquant ou bugué, accessibilité (aria-label, alt, roles, labels), performances, bonnes pratiques W3C. Sois précis et concis. Liste numérotée.' },
+            { role: 'user', content: `Analyse ce code HTML et liste toutes les améliorations requises :\n\n${rawCode.slice(0, 6000)}` }
+          ]
+        }
+      );
+
+      document.getElementById('qwenReportContent').textContent = analyse;
+      document.getElementById('qwenReport').style.display = 'block';
+      document.getElementById('dotQ').className = 'dot ok';
+      setStep(2, 'done', '✓ Analysé');
+
+      // ── ÉTAPE 3 : Qwen corrige ────────────────────────────────
+      setStep(3, 'active', 'Correction...');
+
+      const improved = await streamFetch(
+        QWEN_URL,
+        { 'Authorization': `Bearer ${qKey}` },
+        {
+          model: 'Qwen2.5-Coder-32B-Instruct',
+          stream: true,
+          max_tokens: 10000,
+          temperature: 0.15,
+          messages: [
+            { role: 'system', content: 'Tu es un expert front-end senior. Tu reçois un code HTML brut avec une liste d\'améliorations à apporter. Retourne UNIQUEMENT le code HTML complet corrigé et amélioré, sans explication ni markdown. Applique TOUTES les corrections : HTML5 valide et sémantique, CSS entièrement responsive (mobile/tablet/desktop), JS robuste sans erreurs, attributs ARIA complets sur tous les éléments interactifs, alt sur toutes les images, labels sur tous les inputs, contrastes suffisants WCAG AA, animations optimisées, performances améliorées.' },
+            { role: 'user', content: `Améliorations requises :\n${analyse}\n\nCode HTML original à corriger et améliorer :\n${rawCode}` }
+          ]
+        }
+      );
+
+      finalCode = cleanHTML(improved);
+      document.getElementById('finalView').textContent = finalCode;
+      setStep(3, 'done', '✓ Corrigé');
+
+      // ── ÉTAPE 4 : Rendu final ─────────────────────────────────
+      setStep(4, 'active', 'Rendu...');
+      document.getElementById('previewFrame').srcdoc = finalCode;
+      setStep(4, 'done', '✓ Prêt');
+
+      const totalTok = Math.round((rawCode.length + finalCode.length) / 4);
+      const badge = document.getElementById('tokBadge');
+      badge.textContent = `~${totalTok} tokens`;
+      badge.style.display = 'inline-block';
+      document.getElementById('compareNote').style.display = 'block';
+
+      setTimeout(() => switchTab('preview'), 900);
+
+    } catch(err) {
+      showErr('Erreur pipeline : ' + err.message);
+      [1,2,3,4].forEach(n => {
+        const s = document.getElementById('s' + n);
+        if (s && !s.classList.contains('done')) setStep(n, 'idle', '—');
+      });
+      document.getElementById('placeholder').style.display = 'flex';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✦ Générer → Améliorer';
+    }
+  }
 </script>
+</body>
+</html>
